@@ -93,11 +93,11 @@ export default function () {
 						const nodeData = textNodesMap.get(node.name);
 						if (!nodeData) {
 							figma.notify(`No matching text node found for ${node.name}`);
-							return;
+							return [];
 						}
 						if (!(node.type === "GROUP" || node.type === "VECTOR")) {
 							figma.notify(`Node ${node.id} must be a GROUP or VECTOR node.`);
-							return;
+							return [];
 						}
 						const { printableCharacters, originalName, originalHeight } = nodeData;
 						node.resize(node.width, originalHeight);
@@ -106,36 +106,49 @@ export default function () {
 								figma.notify(
 									`Mismatch in letter box count for ${originalName}. Expected ${printableCharacters.length}, found ${node.children.length}`,
 								);
-								return;
+								return [];
 							}
 							if (!node.children.every((child) => child.type === "VECTOR")) {
 								figma.notify(`All children of group ${originalName} must be vector nodes.`);
-								return;
+								return [];
 							}
 							const groupLetters = Array.from(node.children)
 								.reverse()
 								.map((child, index) => mapLetterBox(child, printableCharacters[index]));
-							layout.push({
-								top: node.y,
-								left: node.x,
-								width: node.width,
-								height: node.height,
-								children: groupLetters,
-							});
+							return [
+								{
+									top: node.y,
+									left: node.x,
+									width: node.width,
+									height: node.height,
+									children: groupLetters,
+								},
+							];
 						} else if (node.type === "VECTOR") {
 							if (printableCharacters.length !== 1) {
 								figma.notify(
 									`Mismatch in printableCharacters count for ${originalName}. Expected 1, found ${printableCharacters.length}`,
 								);
-								return;
+								return [];
 							}
-							layout.push(mapLetterBox(node, printableCharacters[0]));
+							return [mapLetterBox(node, printableCharacters[0])];
 						}
 					} else if (node.type === "GROUP" || node.type === "FRAME") {
-						node.children.forEach(traverse);
+						const children = node.children.flatMap(traverse);
+						return [
+							{
+								top: node.y,
+								left: node.x,
+								width: node.width,
+								height: node.height,
+								children: children,
+							},
+						];
 					} else {
 						console.warn(node.type, "is not a group or frame node.");
+						return [];
 					}
+					return [];
 				};
 
 				const mapLetterBox = (node: VectorNode, character: string): LetterBox => {
@@ -148,7 +161,7 @@ export default function () {
 					};
 				};
 
-				traverse(rootFrame);
+				layout.push(...traverse(rootFrame));
 
 				console.log("Mapped Layout:", layout);
 
