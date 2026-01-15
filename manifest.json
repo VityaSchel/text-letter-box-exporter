@@ -1,0 +1,10 @@
+{
+	"documentAccess": "dynamic-page",
+	"api": "1.0.0",
+	"networkAccess": { "allowedDomains": ["none"] },
+	"id": "dev.hloth.text-letter-box-exporter",
+	"name": "Text Letter Box Exporter",
+	"main": "src/main/main.ts",
+	"ui": "src/ui/ui.ts",
+	"editorType": ["figma"]
+}

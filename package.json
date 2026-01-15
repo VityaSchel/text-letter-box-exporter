@@ -1,0 +1,32 @@
+{
+  "type": "module",
+  "version": "1.0.0",
+  "author": "Viktor Shchelochkov <hi@hloth.dev> (https://hloth.dev/)",
+  "scripts": {
+    "dev": "plugma dev",
+    "build": "plugma build",
+    "release": "plugma release",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "vite": "^7.0.0",
+    "@figma/plugin-typings": "^1.100.2",
+    "plugma": "^2.2.3",
+    "@sveltejs/vite-plugin-svelte": "^6.2.1",
+    "@tsconfig/svelte": "^5.0.4",
+    "svelte": "^5.0.5",
+    "svelte-check": "^4.0.5",
+    "tslib": "^2.8.0",
+    "typescript": "~5.6.2"
+  },
+  "dependencies": {
+    "prettier": "latest",
+    "typescript": "latest",
+    "eslint": "9",
+    "@eslint/js": "^9.38.0",
+    "@typescript-eslint/parser": "^8.46.2",
+    "typescript-eslint": "8"
+  }
+}
