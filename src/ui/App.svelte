@@ -1,8 +1,19 @@
 <script lang="ts">
 	import { onMount } from "svelte";
+	import { type MessageKeys } from "../shared/message";
 
 	let locked = $state(false);
-	$inspect(locked)
+
+	const post = (type: MessageKeys) => {
+		parent.postMessage(
+			{
+				pluginMessage: {
+					type,
+				},
+			},
+			'*',
+		);
+	}
 
 	onMount(() => {
 		const onMessage = (event: MessageEvent) => {
@@ -20,30 +31,15 @@
 </script>
 
 <div>
-	<button disabled={locked} onclick={() => {
-		parent.postMessage(
-			{
-				pluginMessage: {
-					type: 'TRAVERSE_AND_MAP_NODES',
-				},
-			},
-			'*',
-		);
-	}}>
+	<button disabled={locked} onclick={() => post('TRAVERSE_AND_MAP_NODES')}>
 		1. Traverse & map text nodes
 	</button>
 	<p>2. RMB &rarr; Outline stroke</p>
-	<button disabled={locked} onclick={() => {
-		parent.postMessage(
-			{
-				pluginMessage: {
-					type: 'MAP_LETTER_BOXES',
-				},
-			},
-			'*',
-		);
-	}}>
+	<button disabled={locked} onclick={() => post('MAP_LETTER_BOXES')}>
 		3. Map letter boxes
+	</button>
+	<button disabled={locked} onclick={() => post('EXPORT')}>
+		4. Export to JSON
 	</button>
 </div>
 

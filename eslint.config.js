@@ -1,13 +1,13 @@
-import js from '@eslint/js';
-import { defineConfig, globalIgnores } from 'eslint/config';
-import tseslint from 'typescript-eslint';
-import tsParser from '@typescript-eslint/parser';
+import js from "@eslint/js";
+import { defineConfig, globalIgnores } from "eslint/config";
+import tseslint from "typescript-eslint";
+import tsParser from "@typescript-eslint/parser";
 
 export default defineConfig([
 	js.configs.recommended,
 	...tseslint.configs.recommended,
 
-	globalIgnores(['node_modules/**', 'dist/**', '*.config.{js,ts}', 'src/vite-env.d.ts']),
+	globalIgnores(["node_modules/**", "dist/**", "*.config.{js,ts}", "src/vite-env.d.ts"]),
 
 	// Base configuration
 	{
@@ -22,15 +22,15 @@ export default defineConfig([
 
 	// Main thread specifics
 	{
-		files: ['src/main/**/*.ts'],
+		files: ["src/main/**/*.ts", "src/shared/**/*.ts"],
 		languageOptions: {
-			globals: { figma: 'readonly', __html__: 'readonly' },
+			globals: { figma: "readonly", __html__: "readonly" },
 		},
-		rules: { '@typescript-eslint/triple-slash-reference': 'off' },
+		rules: { "@typescript-eslint/triple-slash-reference": "off" },
 	},
 
 	// UI specifics (update as needed)
 	{
-		files: ['src/ui/**/*.{ts,tsx,svelte,vue}'],
+		files: ["src/ui/**/*.{ts,tsx,svelte,vue}"],
 	},
 ]);
