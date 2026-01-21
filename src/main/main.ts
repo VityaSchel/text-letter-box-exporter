@@ -1,6 +1,11 @@
 import { GroupBox, LetterBox, MessageKeys, messageTypes } from "../shared/message";
 
-type TextNodeData = { printableCharacters: string; originalName: string; originalHeight: number };
+type TextNodeData = {
+	printableCharacters: string;
+	links: { start: number; end: number; url: string }[];
+	originalName: string;
+	originalHeight: number;
+};
 
 export default function () {
 	figma.showUI(__html__, { width: 300, height: 260, themeColors: true });
@@ -38,6 +43,22 @@ export default function () {
 							printableCharacters: node.characters.replace(/\s/g, ""),
 							originalName: node.name,
 							originalHeight: node.height,
+							links: node
+								.getStyledTextSegments(["hyperlink"])
+								.filter((node) => node.hyperlink && node.hyperlink.type === "URL")
+								.map((segment) => {
+									const adjustedStart =
+										segment.start -
+										(node.characters.substring(0, segment.start).match(/\s/g)?.length || 0);
+									const adjustedEnd =
+										segment.end -
+										(node.characters.substring(0, segment.end).match(/\s/g)?.length || 0);
+									return {
+										start: adjustedStart,
+										end: adjustedEnd,
+										url: segment.hyperlink.value,
+									};
+								}),
 						});
 						const fontNames = node.getRangeAllFontNames(0, node.characters.length);
 						for (const fontName of fontNames) {
@@ -87,6 +108,7 @@ export default function () {
 
 				const textNodesMap = new Map<string, TextNodeData>(Object.entries(textNodes));
 				const layout: (LetterBox | GroupBox)[] = [];
+				const exportedLinks: { tid: string; start: number; end: number; url: string }[] = [];
 
 				const traverse = (node: SceneNode): (LetterBox | GroupBox)[] => {
 					if (node.name && node.name.startsWith("<#$tlbe$#") && node.name.endsWith("#>")) {
@@ -99,7 +121,15 @@ export default function () {
 							figma.notify(`Node ${node.id} must be a GROUP or VECTOR node.`);
 							return [];
 						}
-						const { printableCharacters, originalName, originalHeight } = nodeData;
+						const { printableCharacters, originalName, originalHeight, links } = nodeData;
+						exportedLinks.push(
+							...links.map((l) => ({
+								tid: node.name, // the <#$tlbe$#...#> id
+								start: l.start,
+								end: l.end,
+								url: l.url,
+							})),
+						);
 						node.resize(node.width, originalHeight);
 						if (node.type === "GROUP") {
 							if (node.children.length !== printableCharacters.length) {
@@ -114,14 +144,15 @@ export default function () {
 							}
 							const groupLetters = Array.from(node.children)
 								.reverse()
-								.map((child, index) => mapLetterBox(child, printableCharacters[index]));
+								.map((child, index) => mapLetterBox(child, printableCharacters, index, node.name));
 							return [
 								{
-									top: node.y,
-									left: node.x,
-									width: node.width,
-									height: node.height,
-									children: groupLetters,
+									f: 0,
+									x: node.x,
+									y: node.y,
+									w: node.width,
+									h: node.height,
+									_: groupLetters,
 								},
 							];
 						} else if (node.type === "VECTOR") {
@@ -131,19 +162,22 @@ export default function () {
 								);
 								return [];
 							}
-							return [mapLetterBox(node, printableCharacters[0])];
+							return [mapLetterBox(node, printableCharacters, 0, node.name)];
 						}
 					} else if (node.type === "GROUP" || node.type === "FRAME") {
 						const children = node.children.flatMap(traverse);
-						return [
-							{
-								top: node.y,
-								left: node.x,
-								width: node.width,
-								height: node.height,
-								children: children,
-							},
-						];
+						return children.length
+							? [
+									{
+										f: node.type === "FRAME" ? 1 : 0,
+										x: node.x,
+										y: node.y,
+										w: node.width,
+										h: node.height,
+										_: children,
+									},
+								]
+							: [];
 					} else {
 						console.warn(node.type, "is not a group or frame node.");
 						return [];
@@ -151,21 +185,34 @@ export default function () {
 					return [];
 				};
 
-				const mapLetterBox = (node: VectorNode, character: string): LetterBox => {
+				const mapLetterBox = (
+					node: VectorNode,
+					printableCharacters: string,
+					index: number,
+					tid: string,
+				): LetterBox => {
+					const character = printableCharacters[index];
 					return {
-						left: node.x,
-						top: node.y,
-						width: node.width,
-						height: node.height,
-						character,
+						x: node.x,
+						y: node.y,
+						w: node.width,
+						h: node.height,
+						c: character,
+						tid,
+						i: index,
 					};
 				};
 
 				layout.push(...traverse(rootFrame));
 
-				console.log("Mapped Layout:", layout);
+				await figma.clientStorage.setAsync("mappedLayout", layout);
+				await figma.clientStorage.setAsync("mappedLinks", exportedLinks);
 
 				figma.notify("3. Done");
+			} else if (type === "EXPORT") {
+				const layout = await figma.clientStorage.getAsync("mappedLayout");
+				const links = (await figma.clientStorage.getAsync("mappedLinks")) ?? [];
+				console.log(JSON.stringify({ layout, links }));
 			}
 		} finally {
 			figma.ui.postMessage({

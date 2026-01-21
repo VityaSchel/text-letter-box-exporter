@@ -3,17 +3,20 @@ export const messageTypes = ["TRAVERSE_AND_MAP_NODES", "MAP_LETTER_BOXES", "EXPO
 export type MessageKeys = (typeof messageTypes)[number];
 
 export type GroupBox = {
-	top: number;
-	left: number;
-	width: number;
-	height: number;
-	children: (LetterBox | GroupBox)[];
+	f: 0 | 1;
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+	_: (LetterBox | GroupBox)[];
 };
 
 export type LetterBox = {
-	top: number;
-	left: number;
-	width: number;
-	height: number;
-	character: string;
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+	c: string;
+	tid: string;
+	i: number;
 };

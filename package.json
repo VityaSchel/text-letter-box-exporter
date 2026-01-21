@@ -22,11 +22,11 @@
     "typescript": "~5.6.2"
   },
   "dependencies": {
-    "prettier": "latest",
-    "typescript": "latest",
-    "eslint": "9",
     "@eslint/js": "^9.38.0",
     "@typescript-eslint/parser": "^8.46.2",
+    "copy-to-clipboard": "^3.3.3",
+    "eslint": "9",
+    "prettier": "latest",
     "typescript-eslint": "8"
   }
 }
