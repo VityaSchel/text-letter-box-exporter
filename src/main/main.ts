@@ -110,27 +110,45 @@ export default function () {
 				const layout: (LetterBox | GroupBox)[] = [];
 				const exportedLinks: { tid: string; start: number; end: number; url: string }[] = [];
 
-				const traverse = (node: SceneNode): (LetterBox | GroupBox)[] => {
+				const resize = (node: SceneNode) => {
 					if (node.name && node.name.startsWith("<#$tlbe$#") && node.name.endsWith("#>")) {
 						const nodeData = textNodesMap.get(node.name);
 						if (!nodeData) {
 							figma.notify(`No matching text node found for ${node.name}`);
+							return;
+						}
+						if (!(node.type === "GROUP" || node.type === "VECTOR")) {
+							figma.notify(`Node ${node.id} must be a GROUP or VECTOR node.`);
+							return;
+						}
+						const { originalHeight } = nodeData;
+						node.resize(node.width, originalHeight);
+					} else if (node.type === "GROUP" || node.type === "FRAME") {
+						node.children.forEach(resize);
+					}
+				};
+
+				const traverse = (node: SceneNode): (LetterBox | GroupBox)[] => {
+					if (node.name && node.name.startsWith("<#$tlbe$#") && node.name.endsWith("#>")) {
+						const tid = node.name;
+						const nodeData = textNodesMap.get(tid);
+						if (!nodeData) {
+							figma.notify(`No matching text node found for ${tid}`);
 							return [];
 						}
 						if (!(node.type === "GROUP" || node.type === "VECTOR")) {
 							figma.notify(`Node ${node.id} must be a GROUP or VECTOR node.`);
 							return [];
 						}
-						const { printableCharacters, originalName, originalHeight, links } = nodeData;
+						const { printableCharacters, originalName, links } = nodeData;
 						exportedLinks.push(
 							...links.map((l) => ({
-								tid: node.name, // the <#$tlbe$#...#> id
+								tid,
 								start: l.start,
 								end: l.end,
 								url: l.url,
 							})),
 						);
-						node.resize(node.width, originalHeight);
 						if (node.type === "GROUP") {
 							if (node.children.length !== printableCharacters.length) {
 								figma.notify(
@@ -144,7 +162,7 @@ export default function () {
 							}
 							const groupLetters = Array.from(node.children)
 								.reverse()
-								.map((child, index) => mapLetterBox(child, printableCharacters, index, node.name));
+								.map((child, index) => mapLetterBox(child, printableCharacters, index, tid));
 							return [
 								{
 									f: 0,
@@ -162,7 +180,7 @@ export default function () {
 								);
 								return [];
 							}
-							return [mapLetterBox(node, printableCharacters, 0, node.name)];
+							return [mapLetterBox(node, printableCharacters, 0, tid)];
 						}
 					} else if (node.type === "GROUP" || node.type === "FRAME") {
 						const children = node.children.flatMap(traverse);
@@ -203,6 +221,7 @@ export default function () {
 					};
 				};
 
+				resize(rootFrame);
 				layout.push(...traverse(rootFrame));
 
 				await figma.clientStorage.setAsync("mappedLayout", layout);
@@ -212,7 +231,12 @@ export default function () {
 			} else if (type === "EXPORT") {
 				const layout = await figma.clientStorage.getAsync("mappedLayout");
 				const links = (await figma.clientStorage.getAsync("mappedLinks")) ?? [];
-				console.log(JSON.stringify({ layout, links }));
+				figma.ui.postMessage({
+					type: "EXPORT_DONE",
+					data: JSON.stringify({ layout, links }),
+				});
+			} else if (type === "EXPORT_COPIED") {
+				figma.notify("Exported data copied to clipboard.");
 			}
 		} finally {
 			figma.ui.postMessage({

@@ -1,4 +1,4 @@
-export const messageTypes = ["TRAVERSE_AND_MAP_NODES", "MAP_LETTER_BOXES", "EXPORT"] as const;
+export const messageTypes = ["TRAVERSE_AND_MAP_NODES", "MAP_LETTER_BOXES", "EXPORT", "EXPORT_COPIED"] as const;
 
 export type MessageKeys = (typeof messageTypes)[number];
 

@@ -23,6 +23,12 @@
 				locked = true;
 			} else if (message.type === 'UNLOCK') {
 				locked = false;
+			} else if (message.type === 'EXPORT_DONE') {
+				const data = message.data as string;
+				import("copy-to-clipboard").then((module) => {
+					module.default(data);
+					post('EXPORT_COPIED');
+				});
 			}
 		};
 		window.addEventListener('message', onMessage);
